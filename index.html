@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Standup"/>
+<meta name="theme-color" content="#0e0f13"/>
+<title>Daily Standup Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0e0f13;--surface:#16181f;--surface2:#1e2028;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+  --text:#f0f0f5;--muted:#7a7d8f;
+  --accent:#6c6fff;--accent2:#4fdfb0;--danger:#ff5c6a;--warn:#ffa040;
+  --font:'Sora',sans-serif;--mono:'DM Mono',monospace;
+  --r:14px;--rs:10px;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font)}
+#app{height:100%;overflow:hidden;position:relative}
+
+button{font-family:var(--font);cursor:pointer;border:none;border-radius:var(--rs);font-size:14px;font-weight:600;transition:all .15s;-webkit-appearance:none}
+button:active{opacity:.75;transform:scale(.97)}
+
+input:not([type=checkbox]),select,textarea{
+  font-family:var(--font);background:var(--surface2);border:1px solid var(--border2);
+  color:var(--text);border-radius:var(--rs);padding:13px 16px;font-size:16px;
+  width:100%;outline:none;-webkit-appearance:none;appearance:none;
+}
+input[type=checkbox]{width:20px;height:20px;flex-shrink:0;cursor:pointer;accent-color:var(--accent);-webkit-appearance:auto;appearance:auto}
+input:focus,select:focus{border-color:var(--accent)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7d8f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+
+label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:8px;font-weight:600}
+
+.bp{background:var(--accent);color:#fff;padding:15px 24px;font-size:15px}
+.bg{background:transparent;color:var(--muted);padding:11px 16px;border:1px solid var(--border2);font-size:14px}
+.bg:active{background:var(--surface2)}
+.bd{background:rgba(255,92,106,.12);color:var(--danger);padding:8px 14px;font-size:13px;border:1px solid rgba(255,92,106,.25)}
+.bs{background:rgba(79,223,176,.12);color:var(--accent2);padding:13px 20px;font-size:14px;border:1px solid rgba(79,223,176,.25)}
+.bi{background:transparent;color:var(--muted);padding:8px 10px;font-size:18px;border:1px solid var(--border);border-radius:8px}
+
+.screen{display:none;flex-direction:column;height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-top:var(--st)}
+.screen.active{display:flex}
+
+/* HOME */
+#home{align-items:center;justify-content:center;padding:2rem 1.5rem;padding-bottom:calc(2rem + var(--sb))}
+.hero{text-align:center;margin-bottom:2.5rem}
+.hero h1{font-size:2.4rem;font-weight:700;letter-spacing:-.03em;background:linear-gradient(135deg,#fff 0%,var(--accent) 55%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:.6rem}
+.hero p{color:var(--muted);font-size:14px}
+.hcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:400px}
+.hcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem 1.2rem;cursor:pointer;text-align:left}
+.hcard:active{border-color:var(--accent);background:var(--surface2)}
+.hcard .icon{font-size:26px;margin-bottom:10px}
+.hcard h3{font-size:14px;font-weight:700;margin-bottom:5px}
+.hcard p{font-size:12px;color:var(--muted);line-height:1.5}
+.cfg-status{margin-top:1.5rem;font-size:12px;color:var(--muted);text-align:center}
+
+/* SETUP */
+#setup{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.setup-box{width:100%;max-width:500px;padding:1.5rem;margin:0 auto}
+.setup-box h2{font-size:20px;font-weight:700;margin-bottom:.4rem}
+.setup-box .sub{font-size:13px;color:var(--muted);margin-bottom:1.5rem;line-height:1.6}
+.steps{margin-bottom:1.5rem}
+.step{display:flex;gap:12px;align-items:flex-start;margin-bottom:1rem}
+.snum{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.stxt{font-size:13px;color:var(--muted);line-height:1.7;flex:1}
+.stxt a{color:var(--accent);text-decoration:none}
+.stxt code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:2px 6px;border-radius:4px;color:var(--accent2)}
+.cfg-f{margin-bottom:10px}
+.cfg-f label{margin-bottom:5px}
+.cfg-f input{padding:11px 14px;font-size:14px}
+
+/* PAGE HEADER */
+.ph{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.25rem;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ph h2{font-size:17px;font-weight:700;flex:1}
+.back{background:transparent;border:none;color:var(--accent);font-size:15px;padding:4px 0;font-family:var(--font);font-weight:600}
+
+/* FORMS */
+#create,#join{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fb{padding:1.5rem 1.25rem;padding-bottom:calc(2rem + var(--sb));display:flex;flex-direction:column;gap:1rem}
+.field{display:flex;flex-direction:column}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* LOBBY */
+#lobby{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.lhdr{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.25rem;flex-shrink:0}
+.lhdr-top{display:flex;align-items:center;justify-content:space-between}
+.lhdr h2{font-size:18px;font-weight:700}
+.lhdr .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.lbody{padding:1.25rem;padding-bottom:calc(2rem + var(--sb))}
+
+.inv-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:1.5rem}
+.inv-bar .icode{font-family:var(--mono);font-size:20px;color:var(--accent);font-weight:500;flex:1;letter-spacing:.14em}
+.inv-bar .ilbl{font-size:11px;color:var(--muted);margin-bottom:3px}
+
+.sec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+
+.mrow{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.mi{flex:1;min-width:0}
+.mn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr{font-size:12px;color:var(--muted)}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px}
+.b-admin{background:rgba(255,160,64,.15);color:var(--warn)}
+.b-sm{background:rgba(108,111,255,.15);color:var(--accent)}
+.tc{font-family:var(--mono);font-size:13px;color:var(--accent2);background:rgba(79,223,176,.1);padding:4px 10px;border-radius:20px;white-space:nowrap}
+.you{font-size:10px;font-weight:700;background:rgba(108,111,255,.15);color:var(--accent);padding:2px 6px;border-radius:10px}
+
+.aform{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:1.5rem}
+.aform h3{font-size:14px;font-weight:700;margin-bottom:1rem}
+.aform .field{margin-bottom:10px}
+.crow{display:flex;align-items:center;gap:10px}
+
+/* MEETING */
+#meeting{overflow:hidden}
+.mhdr{background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 1.25rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.mhdr-l .title{font-size:15px;font-weight:700}
+.mhdr-l .meta{font-size:11px;color:var(--muted);margin-top:2px}
+.pbar-w{height:3px;background:var(--surface2);flex-shrink:0}
+.pbar{height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+
+.mbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem 1.25rem 1rem;text-align:center}
+.sp-av{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto 1rem;border:3px solid var(--accent);flex-shrink:0}
+.sp-name{font-size:24px;font-weight:700;margin-bottom:3px}
+.sp-role{font-size:13px;color:var(--muted);margin-bottom:1.5rem}
+.cd{font-family:var(--mono);font-size:5.5rem;font-weight:500;line-height:1;letter-spacing:-.04em;margin-bottom:.3rem;transition:color .3s}
+.cd.warn{color:var(--warn)}
+.cd.danger{color:var(--danger);animation:pulse .8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.tlbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1.5rem}
+.mctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mctrl button{padding:12px 20px;font-size:13px}
+
+.qstrip{background:var(--surface);border-top:1px solid var(--border);padding:.75rem 1rem;padding-bottom:calc(.75rem + var(--sb));display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0}
+.qstrip::-webkit-scrollbar{display:none}
+.qi{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
+.qa{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;opacity:.45;transition:all .2s}
+.qa.cur{opacity:1;border:2px solid var(--accent)}
+.qa.done{opacity:.2}
+.qn{font-size:9px;color:var(--muted);max-width:42px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.done-sc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center}
+.done-sc .emoji{font-size:3.5rem;margin-bottom:1rem}
+.done-sc h2{font-size:1.8rem;font-weight:700;margin-bottom:.5rem}
+.done-sc p{color:var(--muted);font-size:14px;margin-bottom:2rem;line-height:1.6}
+
+/* SHEET */
+.sov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;display:none}
+.sov.open{display:block}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);border-radius:20px 20px 0 0;padding:0 1.25rem;padding-bottom:calc(1.5rem + var(--sb));z-index:100;max-height:85vh;overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.sheet.open{transform:translateY(0)}
+.shandle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 1.25rem}
+.stitle{font-size:17px;font-weight:700;margin-bottom:1.25rem}
+.smrow{background:var(--surface2);border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(1.5rem + var(--sb));left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:12px 22px;border-radius:100px;font-size:13px;font-weight:600;z-index:200;transition:transform .3s cubic-bezier(.32,.72,0,1);white-space:nowrap;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* OVERLAY */
+.conn{position:fixed;inset:0;background:rgba(14,15,19,.92);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.conn p{color:var(--muted);font-size:14px}
+.spin{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--accent2);display:inline-block;margin-right:5px;animation:breathe 2s ease-in-out infinite;vertical-align:middle}
+@keyframes breathe{0%,100%{opacity:.3}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- CONNECTING OVERLAY -->
+<div class="conn" id="conn-ov" style="display:none">
+  <div class="spin"></div>
+  <p id="conn-msg">Connecting…</p>
+</div>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="hero">
+    <h1>Daily<br>Standup</h1>
+    <p>Structured. Timed. Synced.</p>
+  </div>
+  <div class="hcards">
+    <div class="hcard" onclick="goCreate()">
+      <div class="icon">⚡</div>
+      <h3>New meeting</h3>
+      <p>Create as scrum master</p>
+    </div>
+    <div class="hcard" onclick="goJoin()">
+      <div class="icon">🔗</div>
+      <h3>Join meeting</h3>
+      <p>Enter with invite code</p>
+    </div>
+  </div>
+  <div class="cfg-status" id="home-status"></div>
+</div>
+
+<!-- FIREBASE SETUP -->
+<div id="setup" class="screen">
+  <div class="ph"><button class="back" onclick="showScreen('home')">← Back</button><h2>Connect Firebase</h2></div>
+  <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(2rem + var(--sb))">
+    <div class="setup-box">
+      <p class="sub" style="margin-top:1rem">Firebase is a <b>free</b> Google service that syncs your standup live across all phones. Takes ~2 minutes to set up once.</p>
+      <div class="steps">
+        <div class="step"><div class="snum">1</div><div class="stxt">Open <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → <b>Add project</b> → name it anything → skip Analytics → <b>Create project</b>.</div></div>
+        <div class="step"><div class="snum">2</div><div class="stxt">In the left menu: <b>Build → Realtime Database → Create database</b>. Choose your region → select <b>Start in test mode</b> → <b>Enable</b>.</div></div>
+        <div class="step"><div class="snum">3</div><div class="stxt">Click the ⚙ gear icon → <b>Project settings</b> → scroll down to <b>Your apps</b> → click the <code>&lt;/&gt;</code> Web icon → register with any nickname → copy the config values below.</div></div>
+      </div>
+      <div class="cfg-f"><label>API Key</label><input type="text" id="cfg-apikey" placeholder="AIzaSy…" autocomplete="off" autocorrect="off" spellcheck="false"/></div>
+      <div class="cfg-f"><label>Database URL</label><input type="text" id="cfg-dburl" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" autocorrect="off" spellcheck="false"/></div>
+      <div class="cfg-f"><label>Project ID</label><input type="text" id="cfg-projectid" placeholder="your-project-id" autocomplete="off" autocorrect="off" spellcheck="false"/></div>
+      <button class="bp" style="width:100%;margin-top:.5rem" onclick="saveConfig()">Save & Connect →</button>
+      <div id="cfg-err" style="color:var(--danger);font-size:13px;margin-top:.75rem;display:none;line-height:1.5"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE -->
+<div id="create" class="screen">
+  <div class="ph"><button class="back" onclick="showScreen('home')">← Back</button><h2>New standup</h2></div>
+  <div class="fb">
+    <div class="field"><label>Meeting name</label><input type="text" id="mtg-name" placeholder="e.g. Platform Team Daily" autocomplete="off"/></div>
+    <div class="field"><label>Your name</label><input type="text" id="sm-name" placeholder="Scrum master name" autocomplete="off"/></div>
+    <div class="field"><label>Your role</label>
+      <select id="sm-role">
+        <option>Scrum Master</option><option>Team Lead</option><option>Engineering Manager</option><option>Product Manager</option>
+      </select>
+    </div>
+    <div class="field"><label>Default time per person (seconds)</label><input type="number" id="default-time" value="120" min="10" max="600"/></div>
+    <button class="bp" onclick="createMeeting()">Create meeting →</button>
+  </div>
+</div>
+
+<!-- JOIN -->
+<div id="join" class="screen">
+  <div class="ph"><button class="back" onclick="showScreen('home')">← Back</button><h2>Join standup</h2></div>
+  <div class="fb">
+    <div class="field">
+      <label>Invite code</label>
+      <input type="text" id="invite-code" placeholder="e.g. AB12CD" oninput="previewMeeting()" style="text-transform:uppercase;letter-spacing:.12em;font-family:'DM Mono',monospace;font-size:20px" autocomplete="off" autocorrect="off" spellcheck="false"/>
+    </div>
+    <div id="join-status" style="font-size:13px;line-height:1.6;display:none"></div>
+    <div id="meeting-preview" style="display:none;display:flex;flex-direction:column;gap:1rem">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:14px 16px">
+        <div id="preview-name" style="font-size:17px;font-weight:700"></div>
+        <div id="preview-meta" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
+      </div>
+      <div class="field"><label>Your name</label><input type="text" id="join-name" placeholder="Full name" autocomplete="off"/></div>
+      <div class="field"><label>Your role</label>
+        <select id="join-role">
+          <option>Developer</option><option>Senior Developer</option><option>DevOps Engineer</option>
+          <option>Team Lead</option><option>QA Engineer</option><option>Product Manager</option>
+          <option>Designer</option><option>Scrum Master</option><option>Engineering Manager</option>
+        </select>
+      </div>
+      <button class="bp" onclick="joinMeeting()">Join →</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen">
+  <div class="lhdr">
+    <div class="lhdr-top">
+      <div><h2 id="lb-name">—</h2><div class="meta" id="lb-meta">—</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        <span id="lb-badge" class="badge b-sm" style="display:none">Admin</span>
+        <button class="bs" id="start-btn" onclick="startMeeting()" style="display:none;padding:10px 18px;font-size:13px">▶ Start</button>
+      </div>
+    </div>
+  </div>
+  <div class="lbody">
+    <div class="sec">Invite code — share with your team</div>
+    <div class="inv-bar">
+      <div style="flex:1">
+        <div class="ilbl">Everyone types this code to join</div>
+        <div class="icode" id="lb-code">—</div>
+      </div>
+      <button class="bg" style="flex-shrink:0;padding:10px 16px;font-size:13px" onclick="copyCode()">Share</button>
+    </div>
+
+    <div id="add-panel" style="display:none">
+      <div class="aform">
+        <h3>Add member</h3>
+        <div class="field"><label>Name</label><input type="text" id="nm-name" placeholder="Full name" autocomplete="off"/></div>
+        <div class="row2" style="margin-bottom:10px">
+          <div class="field" style="margin-bottom:0"><label>Role</label>
+            <select id="nm-role">
+              <option>Developer</option><option>Senior Developer</option><option>DevOps Engineer</option>
+              <option>Team Lead</option><option>QA Engineer</option><option>Product Manager</option>
+              <option>Designer</option><option>Scrum Master</option><option>Engineering Manager</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0"><label>Time (sec, 0=default)</label><input type="number" id="nm-time" value="0" min="0" max="600"/></div>
+        </div>
+        <div class="crow" style="margin-bottom:1rem">
+          <input type="checkbox" id="nm-admin"/>
+          <span style="font-size:13px;color:var(--muted)">Give admin powers</span>
+        </div>
+        <button class="bp" style="width:100%" onclick="addMember()">Add member</button>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div class="sec" style="margin:0" id="mc">Members (0)</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="sdot" id="sync-dot" style="display:none" title="Live sync on"></span>
+        <button class="bg" id="settings-btn" style="display:none;font-size:12px;padding:7px 12px" onclick="openSheet()">⚙ Settings</button>
+      </div>
+    </div>
+    <div id="mlist"></div>
+    <div id="wait-msg" style="display:none;text-align:center;padding:2rem 0;color:var(--muted);font-size:13px">
+      <span class="sdot"></span>Waiting for the scrum master to start…
+    </div>
+  </div>
+</div>
+
+<!-- MEETING -->
+<div id="meeting" class="screen">
+  <div class="mhdr">
+    <div class="mhdr-l">
+      <div class="title" id="mt-title">—</div>
+      <div class="meta" id="mt-meta">—</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="bi" id="mt-settings" onclick="openSheet()" style="display:none">⚙</button>
+      <button class="bg" style="padding:8px 14px;font-size:13px" onclick="confirmEnd()">End</button>
+    </div>
+  </div>
+  <div class="pbar-w"><div class="pbar" id="pbar" style="width:0%"></div></div>
+  <div id="mbody" class="mbody">
+    <div class="sp-av" id="sp-av">AB</div>
+    <div class="sp-name" id="sp-name">—</div>
+    <div class="sp-role" id="sp-role">—</div>
+    <div class="cd" id="cd">2:00</div>
+    <div class="tlbl">remaining</div>
+    <div class="mctrl" id="mctrl">
+      <button class="bg" id="pause-btn" onclick="togglePause()">⏸ Pause</button>
+      <button class="bg" onclick="skipSpeaker()">Skip →</button>
+      <button class="bs" onclick="nextSpeaker()">Done ✓</button>
+    </div>
+  </div>
+  <div class="qstrip" id="qstrip"></div>
+</div>
+
+<!-- SETTINGS SHEET -->
+<div class="sov" id="sov" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="shandle"></div>
+  <div class="stitle">Settings</div>
+  <div class="field" style="margin-bottom:1rem"><label>Default time per person (seconds)</label><input type="number" id="sh-time" min="10" max="600"/></div>
+  <button class="bp" style="width:100%;margin-bottom:1.5rem" onclick="saveSettings()">Save</button>
+  <div class="sec">Per-member time</div>
+  <div id="sh-members"></div>
+  <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)">
+    <button class="bg" style="font-size:12px;width:100%" onclick="reconfigFirebase()">🔧 Change Firebase config</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Done</div>
+
+<!-- Firebase SDKs (compat v10) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+const COLORS=['#6c6fff','#4fdfb0','#ff8c6b','#ffa040','#ff5c6a','#a78bfa','#38bdf8','#fb7185'];
+function colorFor(n){let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))&0xffff;return COLORS[h%COLORS.length]}
+function initials(n){return n.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?'}
+function fmtTime(s){s=Math.max(0,s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+function uid(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function $(id){return document.getElementById(id)}
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let db=null;
+let currentCode=null;
+let currentUser=null;  // {id, name, role, isAdmin}
+let localMtg=null;     // latest snapshot from Firebase
+
+let timerInt=null;
+let paused=false;
+let remaining=0;
+let lastIdx=-1;
+
+let lobbyListener=null;
+let meetingListener=null;
+
+const CFG_KEY='standup-fb-cfg-v2';
+
+const DEFAULT_CFG = {
+  apiKey: "AIzaSyBEDeJgsU00F-qQT5wcP9DAQo4mjBZBTto",
+  authDomain: "dailystandup-1493d.firebaseapp.com",
+  databaseURL: "https://dailystandup-1493d-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "dailystandup-1493d",
+  storageBucket: "dailystandup-1493d.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:000000000000"
+};
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+let tTimer;
+function toast(msg){
+  const el=$('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(tTimer);tTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ─────────────────────────────────────────────
+// SCREEN
+// ─────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// CONNECTING OVERLAY
+// ─────────────────────────────────────────────
+function showConn(msg){$('conn-ov').style.display='flex';$('conn-msg').textContent=msg||'Connecting…'}
+function hideConn(){$('conn-ov').style.display='none'}
+
+// ─────────────────────────────────────────────
+// FIREBASE CONFIG
+// ─────────────────────────────────────────────
+function loadCfg(){try{const r=localStorage.getItem(CFG_KEY);return r?JSON.parse(r):null}catch(e){return null}}
+
+function saveConfig(){
+  const apiKey=$('cfg-apikey').value.trim();
+  const dbURL=$('cfg-dburl').value.trim();
+  const projectId=$('cfg-projectid').value.trim();
+  $('cfg-err').style.display='none';
+  if(!apiKey||!dbURL||!projectId){showCfgErr('Please fill all three fields');return}
+  if(!dbURL.startsWith('https://')){showCfgErr('Database URL must start with https://');return}
+  const cfg={apiKey,authDomain:`${projectId}.firebaseapp.com`,databaseURL:dbURL,projectId,storageBucket:`${projectId}.appspot.com`,messagingSenderId:'000000000000',appId:'1:000000000000:web:000000000000'};
+  localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+  initFirebase(cfg,()=>showScreen('create'));
+}
+
+function showCfgErr(msg){$('cfg-err').textContent=msg;$('cfg-err').style.display='block'}
+
+function initFirebase(cfg,onReady){
+  showConn('Connecting to Firebase…');
+  try{
+    // Delete existing app if any
+    if(firebase.apps.length){
+      firebase.app().delete().then(()=>doInit(cfg,onReady)).catch(()=>doInit(cfg,onReady));
+    } else {
+      doInit(cfg,onReady);
+    }
+  }catch(e){hideConn();showCfgErr('Firebase error: '+e.message)}
+}
+
+function doInit(cfg,onReady){
+  try{
+    firebase.initializeApp(cfg);
+    db=firebase.database();
+    let connected=false;
+    const connRef=db.ref('.info/connected');
+    connRef.on('value',snap=>{
+      if(snap.val()===true&&!connected){
+        connected=true;
+        hideConn();
+        updateHomeStatus(true);
+        if(onReady)onReady();
+      }
+    });
+    // Timeout fallback
+    setTimeout(()=>{
+      if(!connected){hideConn();showCfgErr('Could not connect. Check your Database URL and make sure Realtime Database is enabled in test mode.');}
+    },10000);
+  }catch(e){hideConn();showCfgErr('Init error: '+e.message)}
+}
+
+function updateHomeStatus(ok){
+  $('home-status').innerHTML=ok
+    ?'<span class="sdot"></span>Firebase connected — real-time sync active'
+    :'Tap "New meeting" to connect Firebase';
+}
+
+function reconfigFirebase(){
+  closeSheet();
+  const cfg=loadCfg();
+  if(cfg){$('cfg-apikey').value=cfg.apiKey||'';$('cfg-dburl').value=cfg.databaseURL||'';$('cfg-projectid').value=cfg.projectId||''}
+  showScreen('setup');
+}
+
+// ─────────────────────────────────────────────
+// NAVIGATION WITH FIREBASE CHECK
+// ─────────────────────────────────────────────
+function goCreate(){
+  showScreen('create');
+}
+
+function goJoin(){
+  showScreen('join');
+}
+
+// ─────────────────────────────────────────────
+// DB HELPERS
+// ─────────────────────────────────────────────
+function mtgRef(code){return db.ref('meetings/'+(code||currentCode))}
+
+// ─────────────────────────────────────────────
+// CREATE MEETING
+// ─────────────────────────────────────────────
+async function createMeeting(){
+  if(!db){toast('Connect Firebase first');showScreen('setup');return}
+  const name=$('mtg-name').value.trim();
+  const smName=$('sm-name').value.trim();
+  const role=$('sm-role').value;
+  const defTime=parseInt($('default-time').value)||120;
+  if(!name||!smName){toast('Please fill all fields');return}
+  showConn('Creating meeting…');
+  const code=uid();
+  const me={id:uid(),name:smName,role,isAdmin:true,time:defTime};
+  const mtg={code,name,defaultTime:defTime,members:{[me.id]:me},started:false,currentIdx:0};
+  try{
+    await mtgRef(code).set(mtg);
+    currentCode=code;
+    currentUser={...me};
+    hideConn();
+    openLobby();
+  }catch(e){hideConn();toast('Error: '+e.message)}
+}
+
+// ─────────────────────────────────────────────
+// JOIN MEETING
+// ─────────────────────────────────────────────
+let previewTimer=null;
+async function previewMeeting(){
+  const code=$('invite-code').value.trim().toUpperCase();
+  $('meeting-preview').style.display='none';
+  $('join-status').style.display='none';
+  clearTimeout(previewTimer);
+  if(code.length<6)return;
+
+  if(!db){
+    $('join-status').textContent='⚠ No Firebase connected. Ask your scrum master to share the Firebase config, or set it up via "New meeting".';
+    $('join-status').style.color='var(--warn)';
+    $('join-status').style.display='block';
+    return;
+  }
+
+  $('join-status').textContent='Looking up meeting…';
+  $('join-status').style.color='var(--muted)';
+  $('join-status').style.display='block';
+
+  previewTimer=setTimeout(async()=>{
+    try{
+      const snap=await mtgRef(code).get();
+      if(snap.exists()){
+        const m=snap.val();
+        $('join-status').style.display='none';
+        $('preview-name').textContent=m.name;
+        const mc=m.members?Object.keys(m.members).length:0;
+        $('preview-meta').textContent=`${mc} member(s) · ${m.defaultTime}s default`;
+        $('meeting-preview').style.display='flex';
+      }else{
+        $('join-status').textContent='Meeting not found. Double-check the code.';
+        $('join-status').style.color='var(--danger)';
+      }
+    }catch(e){
+      $('join-status').textContent='Error: '+e.message;
+      $('join-status').style.color='var(--danger)';
+    }
+  },500);
+}
+
+async function joinMeeting(){
+  if(!db){toast('No Firebase connection');return}
+  const code=$('invite-code').value.trim().toUpperCase();
+  const name=$('join-name').value.trim();
+  const role=$('join-role').value;
+  if(!name){toast('Enter your name');return}
+  showConn('Joining…');
+  try{
+    const snap=await mtgRef(code).get();
+    if(!snap.exists()){hideConn();toast('Meeting not found');return}
+    const m=snap.val();
+    const me={id:uid(),name,role,isAdmin:false,time:m.defaultTime};
+    await mtgRef(code).child('members/'+me.id).set(me);
+    currentCode=code;
+    currentUser={...me};
+    hideConn();
+    openLobby();
+  }catch(e){hideConn();toast('Error: '+e.message)}
+}
+
+// ─────────────────────────────────────────────
+// LOBBY
+// ─────────────────────────────────────────────
+function openLobby(){
+  showScreen('lobby');
+  // Detach old listener
+  if(lobbyListener){db.ref('meetings/'+currentCode).off('value',lobbyListener);lobbyListener=null}
+  lobbyListener=db.ref('meetings/'+currentCode).on('value',snap=>{
+    const m=snap.val();
+    if(!m)return;
+    localMtg=m;
+    // Update our own admin status from DB
+    if(m.members&&m.members[currentUser?.id]){
+      currentUser.isAdmin=!!m.members[currentUser.id].isAdmin;
+    }
+    renderLobby(m);
+    // If meeting started, transition everyone
+    if(m.started){
+      db.ref('meetings/'+currentCode).off('value',lobbyListener);
+      lobbyListener=null;
+      openMeeting();
+    }
+  });
+}
+
+function renderLobby(m){
+  const isAdmin=currentUser?.isAdmin;
+  $('lb-name').textContent=m.name;
+  $('lb-meta').textContent=`Code: ${m.code} · ${m.defaultTime}s default`;
+  $('lb-code').textContent=m.code;
+  $('lb-badge').style.display=isAdmin?'inline':'none';
+  $('start-btn').style.display=isAdmin?'inline':'none';
+  $('add-panel').style.display=isAdmin?'block':'none';
+  $('settings-btn').style.display=isAdmin?'inline':'none';
+  $('sync-dot').style.display='inline-block';
+  $('wait-msg').style.display=isAdmin?'none':'block';
+
+  const members=m.members?Object.values(m.members):[];
+  $('mc').textContent=`Members (${members.length})`;
+  $('mlist').innerHTML=members.map(p=>`
+    <div class="mrow">
+      <div class="av" style="background:${colorFor(p.name)}22;color:${colorFor(p.name)}">${initials(p.name)}</div>
+      <div class="mi">
+        <div class="mn">${p.name}${p.id===currentUser?.id?' <span class="you">you</span>':''}</div>
+        <div class="mr">${p.role}</div>
+      </div>
+      ${p.isAdmin?'<span class="badge b-admin">Admin</span>':''}
+      <span class="tc">${fmtTime(p.time||m.defaultTime)}</span>
+      ${isAdmin&&p.id!==currentUser?.id?`<button class="bd" onclick="removeMember('${p.id}')">✕</button>`:''}
+    </div>`).join('');
+}
+
+async function addMember(){
+  const name=$('nm-name').value.trim();
+  const role=$('nm-role').value;
+  const t=parseInt($('nm-time').value)||0;
+  const isAdmin=$('nm-admin').checked;
+  if(!name){toast('Enter a name');return}
+  const defTime=localMtg?.defaultTime||120;
+  const me={id:uid(),name,role,isAdmin,time:t||defTime};
+  try{
+    await mtgRef().child('members/'+me.id).set(me);
+    $('nm-name').value='';$('nm-time').value='0';$('nm-admin').checked=false;
+    toast(`${name} added`);
+  }catch(e){toast('Error: '+e.message)}
+}
+
+async function removeMember(id){
+  try{await mtgRef().child('members/'+id).remove()}catch(e){toast('Error: '+e.message)}
+}
+
+function copyCode(){
+  const code = currentCode;
+  const url = `https://dailystandup-1493d.web.app/?code=${code}`;
+  
+  const msg = `Join our daily standup!\n\nClick to join:\n${url}`;
+
+  if (navigator.share) {
+    navigator.share({
+      title: 'Standup invite',
+      text: msg
+    }).catch(() => {});
+    return;
+  }
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(whatsappUrl, '_blank');
+}
+
+// ─────────────────────────────────────────────
+// START MEETING
+// ─────────────────────────────────────────────
+async function startMeeting(){
+  showConn('Starting…');
+  try{
+    // Snapshot current members and freeze as ordered array
+    const snap=await mtgRef().get();
+    const m=snap.val();
+    const arr=Object.values(m.members||{});
+    await mtgRef().update({started:true,currentIdx:0,membersArr:arr});
+    hideConn();
+  }catch(e){hideConn();toast('Error: '+e.message)}
+}
+
+// ─────────────────────────────────────────────
+// MEETING
+// ─────────────────────────────────────────────
+function openMeeting(){
+  clearInterval(timerInt);
+  lastIdx=-1;
+  showScreen('meeting');
+  const isAdmin=currentUser?.isAdmin;
+  $('mt-settings').style.display=isAdmin?'inline':'none';
+  $('mctrl').style.display=isAdmin?'flex':'none';
+
+  if(meetingListener){db.ref('meetings/'+currentCode).off('value',meetingListener);meetingListener=null}
+  meetingListener=db.ref('meetings/'+currentCode).on('value',snap=>{
+    const m=snap.val();
+    if(!m||!m.started)return;
+    localMtg=m;
+    const curScreen=document.querySelector('.screen.active');
+    if(curScreen?.id==='meeting') onMeetingUpdate(m);
+  });
+}
+
+function onMeetingUpdate(m){
+  const members=m.membersArr||[];
+  const idx=m.currentIdx||0;
+  renderQueue(members,idx);
+  if(idx>=members.length){showDone();return}
+  // Only restart timer if speaker changed
+  if(idx===lastIdx)return;
+  lastIdx=idx;
+  loadSpeaker(m,members,idx);
+}
+
+function loadSpeaker(m,members,idx){
+  clearInterval(timerInt);
+  paused=false;
+  $('pause-btn').textContent='⏸ Pause';
+
+  const sp=members[idx];
+  const col=colorFor(sp.name);
+  const el=$('sp-av');
+  el.textContent=initials(sp.name);
+  el.style.background=col+'22';
+  el.style.color=col;
+  el.style.borderColor=col;
+  $('sp-name').textContent=sp.name;
+  $('sp-role').textContent=sp.role;
+  $('mt-title').textContent=m.name;
+  $('mt-meta').textContent=`${idx+1} of ${members.length}`;
+  $('pbar').style.width=((idx/members.length)*100)+'%';
+
+  const total=sp.time||m.defaultTime||120;
+  remaining=total;
+  updateCD(remaining);
+
+  timerInt=setInterval(()=>{
+    if(paused)return;
+    remaining--;
+    updateCD(remaining);
+    if(remaining<=0){
+      clearInterval(timerInt);
+      if(currentUser?.isAdmin)autoNext();
+    }
+  },1000);
+}
+
+function renderQueue(members,idx){
+  $('qstrip').innerHTML=members.map((p,i)=>{
+    const cls=i<idx?'done':i===idx?'cur':'';
+    return `<div class="qi"><div class="qa ${cls}" style="background:${colorFor(p.name)}22;color:${colorFor(p.name)}">${initials(p.name)}</div><div class="qn">${p.name.split(' ')[0]}</div></div>`;
+  }).join('');
+}
+
+function updateCD(s){
+  const el=$('cd');
+  el.textContent=fmtTime(s);
+  el.className='cd';
+  if(s<=10)el.classList.add('danger');
+  else if(s<=20)el.classList.add('warn');
+}
+
+function togglePause(){paused=!paused;$('pause-btn').textContent=paused?'▶ Resume':'⏸ Pause'}
+
+async function nextSpeaker(){
+  clearInterval(timerInt);
+  const newIdx=(localMtg?.currentIdx||0)+1;
+  try{await mtgRef().update({currentIdx:newIdx})}catch(e){toast('Error: '+e.message)}
+}
+async function skipSpeaker(){await nextSpeaker()}
+async function autoNext(){await nextSpeaker()}
+
+function showDone(){
+  clearInterval(timerInt);
+  if(meetingListener){db.ref('meetings/'+currentCode).off('value',meetingListener);meetingListener=null}
+  $('pbar').style.width='100%';
+  $('mbody').innerHTML=`
+    <div class="done-sc">
+      <div class="emoji">🎉</div>
+      <h2>Standup complete!</h2>
+      <p>Everyone has shared their update.<br>Great work, team.</p>
+      <button class="bp" onclick="showScreen('home')">Back to home</button>
+    </div>`;
+}
+
+function confirmEnd(){
+  if(!confirm('End the meeting for everyone?'))return;
+  clearInterval(timerInt);
+  if(meetingListener){db.ref('meetings/'+currentCode).off('value',meetingListener);meetingListener=null}
+  if(lobbyListener){db.ref('meetings/'+currentCode).off('value',lobbyListener);lobbyListener=null}
+  lastIdx=-1;
+  showScreen('home');
+}
+
+// ─────────────────────────────────────────────
+// SETTINGS SHEET
+// ─────────────────────────────────────────────
+function openSheet(){
+  const m=localMtg;if(!m)return;
+  $('sh-time').value=m.defaultTime||120;
+  const members=m.membersArr||Object.values(m.members||{});
+  $('sh-members').innerHTML=members.map(p=>`
+    <div class="smrow">
+      <div class="av" style="width:34px;height:34px;font-size:11px;background:${colorFor(p.name)}22;color:${colorFor(p.name)}">${initials(p.name)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600">${p.name}</div>
+        <div style="font-size:11px;color:var(--muted)">${p.role}</div>
+      </div>
+      <input type="number" min="10" max="600" value="${p.time||m.defaultTime}" style="width:80px;padding:8px 10px;font-size:14px" onchange="setMemberTime('${p.id}',this.value,${!!m.membersArr})"/>
+    </div>`).join('');
+  $('sheet').classList.add('open');$('sov').classList.add('open');
+}
+function closeSheet(){$('sheet').classList.remove('open');$('sov').classList.remove('open')}
+
+async function setMemberTime(id,val,inMeeting){
+  const t=parseInt(val)||localMtg?.defaultTime||120;
+  const updates={};
+  if(!inMeeting&&localMtg?.members?.[id]) updates[`meetings/${currentCode}/members/${id}/time`]=t;
+  if(inMeeting&&localMtg?.membersArr){
+    const arr=localMtg.membersArr.map(p=>p.id===id?{...p,time:t}:p);
+    updates[`meetings/${currentCode}/membersArr`]=arr;
+  }
+  try{await db.ref().update(updates)}catch(e){toast('Error: '+e.message)}
+}
+
+async function saveSettings(){
+  const t=parseInt($('sh-time').value);
+  if(t>=10){
+    try{await mtgRef().update({defaultTime:t})}catch(e){toast('Error: '+e.message);return}
+  }
+  closeSheet();toast('Settings saved');
+}
+
+function getCodeFromURL(){
+  const params = new URLSearchParams(window.location.search);
+  return params.get('code');
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+(function(){
+  initFirebase(DEFAULT_CFG, () => {
+    updateHomeStatus(true);
+
+    const codeFromURL = getCodeFromURL();
+
+    if (codeFromURL) {
+      // Go to join screen
+      showScreen('join');
+
+      // Fill the input
+      $('invite-code').value = codeFromURL.toUpperCase();
+
+      // Trigger preview automatically
+      previewMeeting();
+    }
+  });
+})();
+
+
+</script>
+</body>
+</html>
